@@ -172,3 +172,24 @@ cython_debug/
 
 # PyPI configuration file
 .pypirc
+
+# ==========================
+# Project-specific
+# ==========================
+
+# Environment configuration
+config.env
+
+# VS Code
+.vscode/
+
+# SQLite databases
+*.sqlite
+*.sqlite3
+
+# Chroma / Vector DB (if used)
+chroma/
+chroma_db/
+
+# Generated reports (uncomment only if NOT submitting them)
+# test_results.csv
