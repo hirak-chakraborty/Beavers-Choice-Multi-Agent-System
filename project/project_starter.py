@@ -84,6 +84,48 @@ class CustomerRequest(BaseModel):
     delivery_date: str | None = None
     items: list[RequestedItem]
 
+
+class InventoryCheckResult(BaseModel):
+    customer_item: str
+    item: str
+    requested: int
+    available: int
+    in_stock: bool
+    supplier_eta: str | None = None
+
+
+class InventoryAgentResult(BaseModel):
+    request_date: str
+    available_items: list[str]
+    availability_results: list[InventoryCheckResult]
+    all_available: bool
+
+
+class QuoteLineItem(BaseModel):
+    item: str
+    unit_price: float
+    quantity: int
+    subtotal: float
+    discount: float
+    final_price: float
+
+
+class QuoteAgentResult(BaseModel):
+    total_price: float
+    quote_details: list[QuoteLineItem]
+
+
+class SaleRecord(BaseModel):
+    item_name: str
+    quantity: int
+    total_price: float
+    transaction_id: int
+
+
+class SalesAgentResult(BaseModel):
+    sales: list[SaleRecord]
+    financial_report: dict
+
 dotenv.load_dotenv("../config.env")
 
 
@@ -847,7 +889,7 @@ model = OpenAIChatModel(
     "gpt-4.1-mini",
     provider=provider,
 )
-orchestrator = Agent(
+request_parser_agent = Agent(
     model=model,
     output_type=CustomerRequest,
     system_prompt="""
@@ -870,8 +912,128 @@ orchestrator = Agent(
     """
 )
 
-# Set up your agents and create an orchestration agent that will manage them.
+class InventoryAgent:
+    """
+    Handles all inventory-related operations.
+    """
 
+    def check_inventory(self, parsed_request: CustomerRequest) -> InventoryAgentResult:
+
+        availability_results = []
+
+        for item in parsed_request.items:
+
+            normalized_name = normalize_item_name(item.item_name)
+
+            stock = inventory_lookup_tool(
+                normalized_name,
+                parsed_request.request_date
+            )
+
+            supplier_eta = None
+            if stock["current_stock"] < item.quantity:
+                supplier_eta = supplier_eta_tool(
+                    parsed_request.request_date,
+                    item.quantity
+                )
+
+            availability_results.append(
+                InventoryCheckResult(
+                    customer_item=item.item_name,
+                    item=normalized_name,
+                    requested=item.quantity,
+                    available=stock["current_stock"],
+                    in_stock=stock["current_stock"] >= item.quantity,
+                    supplier_eta=supplier_eta,
+                )
+            )
+
+        return InventoryAgentResult(
+            request_date=parsed_request.request_date,
+            available_items=available_inventory_items(parsed_request.request_date),
+            availability_results=availability_results,
+            all_available=all(item.in_stock for item in availability_results),
+        )
+
+
+inventory_agent = InventoryAgent()
+
+class QuoteAgent:
+    """
+    Handles all pricing and quotation operations.
+    """
+
+    def generate_quote(self, inventory_result: InventoryAgentResult) -> QuoteAgentResult:
+        total_price = 0
+        quote_details = []
+
+        for result in inventory_result.availability_results:
+            quantity = result.requested
+
+            unit_price = unit_price_tool(result.item)
+            subtotal = unit_price * quantity
+
+            discount = calculate_discount_tool(quantity)
+            final_price = subtotal * (1 - discount)
+
+            total_price += final_price
+
+            quote_details.append(
+                QuoteLineItem(
+                    item=result.item,
+                    unit_price=unit_price,
+                    quantity=quantity,
+                    subtotal=subtotal,
+                    discount=discount,
+                    final_price=final_price,
+                )
+            )
+
+        return QuoteAgentResult(
+            total_price=total_price,
+            quote_details=quote_details,
+        )
+
+
+quote_agent = QuoteAgent()
+
+class SalesAgent:
+    """
+    Handles all sales processing and financial updates.
+    """
+
+    def process_order(
+        self,
+        quote_result: QuoteAgentResult,
+        request_date: str,
+    ) -> SalesAgentResult:
+        sales = []
+
+        for quote in quote_result.quote_details:
+
+            transaction = process_sale_tool(
+                item_name=quote.item,
+                quantity=quote.quantity,
+                total_price=quote.final_price,
+                request_date=request_date,
+            )
+
+            sales.append(
+                SaleRecord(
+                    item_name=quote.item,
+                    quantity=quote.quantity,
+                    total_price=quote.final_price,
+                    transaction_id=transaction["transaction_id"],
+                )
+            )
+
+        return SalesAgentResult(
+            sales=sales,
+            financial_report=financial_report_tool(request_date),
+        )
+
+
+sales_agent = SalesAgent()
 
 # Run your test scenarios by writing them here. Make sure to keep track of them.
 
@@ -880,90 +1042,61 @@ def call_your_multi_agent_system(request: str):
     """
     Entry point for multi-agent system.
     """
-
-    result = orchestrator.run_sync(request)
-    parsed_request = result.output
+    parsed_request = request_parser_agent.run_sync(request).output
+    inventory_result = inventory_agent.check_inventory(parsed_request)
 
     print("\n----- Parsed Request -----")
     print(parsed_request)
 
     print("\n----- Inventory Check -----")
 
-    available_items = available_inventory_items(parsed_request.request_date)
-
     print("\nAvailable Inventory Items:")
-    print(available_items)
+    print(inventory_result.available_items)
 
-    availability_results = []
-    for item in parsed_request.items:
-        normalized_name = normalize_item_name(item.item_name)
-        print(f"\nCustomer Requested: {item.item_name}")
-        print(f"Matched Inventory: {normalized_name}")
+    for result in inventory_result.availability_results:
+        print(f"\nCustomer Requested: {result.customer_item}")
+        print(f"Matched Inventory: {result.item}")
 
-        stock = inventory_lookup_tool(normalized_name, parsed_request.request_date)
-        availability_results.append({
-            "item": normalized_name,
-            "requested": item.quantity,
-            "available": stock["current_stock"],
-            "in_stock": stock["current_stock"] >= item.quantity
-        })
+        stock = {
+            "available": result.available > 0,
+            "current_stock": result.available,
+            "item_name": result.item,
+        }
         print(f"Stock Status: {stock}")
 
     print("\n----- Availability Summary -----")
-    for result in availability_results:
-        print(result)
+    for result in inventory_result.availability_results:
+        print(result.model_dump())
 
-    all_available = all(item["in_stock"] for item in availability_results)
-    print(f"\nCan fulfill all requests: {all_available}")
-    if all_available:
-        total_price = 0
+    print(f"\nCan fulfill all requests: {inventory_result.all_available}")
+    if inventory_result.all_available:
+        quote_result = quote_agent.generate_quote(inventory_result)
+        sales_agent.process_order(quote_result, parsed_request.request_date)
 
-        for result in availability_results:
-            quantity = result["requested"]
-            unit_price = unit_price_tool(result["item"])
-            subtotal = unit_price * quantity
-            discount = calculate_discount_tool(quantity)
-            final_price = subtotal * (1 - discount)
-            total_price += final_price
-
-            process_sale_tool(
-                item_name=result["item"],
-                quantity=quantity,
-                total_price=final_price,
-                request_date=parsed_request.request_date,
-            )
-
+        for result in quote_result.quote_details:
             print(
-                f"{result['item']}\n "
-                f"Unit Price: ${unit_price:.2f}\n "
-                f"Quantity: {quantity}\n "
-                f"  Subtotal   : ${subtotal:.2f}\n"
-                f"Discount: {discount * 100:.0f}%\n"
-                f"  Final      : ${final_price:.2f}\n"
+                f"{result.item}\n "
+                f"Unit Price: ${result.unit_price:.2f}\n "
+                f"Quantity: {result.quantity}\n "
+                f"  Subtotal   : ${result.subtotal:.2f}\n"
+                f"Discount: {result.discount * 100:.0f}%\n"
+                f"  Final      : ${result.final_price:.2f}\n"
             )
-        print(f"Total Quote: ${total_price:.2f}")
-        return f"Order accepted. Total Quote: ${total_price:.2f}"
-    
-    else:
+        print(f"Total Quote: ${quote_result.total_price:.2f}")
+        return f"Order accepted. Total Quote: ${quote_result.total_price:.2f}"
 
-        print("\n----- Unable to Fulfill Order -----")
+    print("\n----- Unable to Fulfill Order -----")
 
-        for result in availability_results:
+    for result in inventory_result.availability_results:
 
-            if not result["in_stock"]:
-
-                eta = supplier_eta_tool(
-                    parsed_request.request_date,
-                    result["requested"]
-                )
-
-                print(
-                    f"Item: {result['item']}\n"
-                    f"Requested: {result['requested']}\n"
-                    f"Available: {result['available']}\n"
-                    f"Estimated Supplier Delivery: {eta}\n"
-                )
-        return "Order could not be fulfilled. Supplier ETA has been provided."
+        if not result.in_stock:
+            print(
+                f"Item: {result.item}\n"
+                f"Requested: {result.requested}\n"
+                f"Available: {result.available}\n"
+                f"Estimated Supplier Delivery: {result.supplier_eta}\n"
+            )
+    return "Order could not be fulfilled. Supplier ETA has been provided."
 
 def run_test_scenarios():
     
