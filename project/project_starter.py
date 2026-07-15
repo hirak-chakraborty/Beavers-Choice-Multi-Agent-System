@@ -11,7 +11,6 @@ from sqlalchemy import create_engine, Engine
 #from pathlib import Path
 from pydantic import BaseModel
 from pydantic_ai import Agent
-from openai import AsyncOpenAI
 from pydantic_ai.models.openai import OpenAIChatModel
 from pydantic_ai.providers.openai import OpenAIProvider
 
@@ -441,7 +440,7 @@ def get_supplier_delivery_date(input_date_str: str, quantity: int) -> str:
         str: Estimated delivery date in ISO format (YYYY-MM-DD).
     """
     # Debug log (comment out in production if needed)
-    print(f"FUNC (get_supplier_delivery_date): Calculating for qty {quantity} from date string '{input_date_str}'")
+    #print(f"FUNC (get_supplier_delivery_date): Calculating for qty {quantity} from date string '{input_date_str}'")
 
     # Attempt to parse the input date
     try:
@@ -712,9 +711,23 @@ def normalize_item_name(customer_item: str) -> str:
 
     if "glossy paper" in customer_item:
         return "Glossy paper"
+    
+    if "flyer" in customer_item:
+        return "80 lb text paper"
+    
+    if "poster" in customer_item:
+        return "Large poster paper (24x36 inches)"
+    
+    if "ticket" in customer_item:
+        return "Invitation cards"
+    
+    if "banner" in customer_item:
+        return "Banner paper"
 
     return customer_item.title()
 
+# Future enhancement:
+# Use LLM-based semantic product matching.
 def match_inventory_item(
     customer_item: str,
     inventory_items: list[str]
@@ -795,13 +808,7 @@ def process_sale_tool(
     total_price: float,
     request_date: str
 ) -> dict:
-    
-    print(
-        f"\nPROCESSING SALE -> "
-        f"{item_name}, "
-        f"Qty={quantity}, "
-        f"Price=${total_price}"
-    )
+
     """
     Sales Agent Tool
 
@@ -860,10 +867,7 @@ orchestrator = Agent(
     - Do not explain anything.
     - Return only structured data matching the CustomerRequest schema.
 
-    """,
-    tools=[
-        inventory_lookup_tool,
-    ]
+    """
 )
 
 # Set up your agents and create an orchestration agent that will manage them.
