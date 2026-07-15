@@ -8,6 +8,12 @@ from sqlalchemy.sql import text
 from datetime import datetime, timedelta
 from typing import Dict, List, Union
 from sqlalchemy import create_engine, Engine
+#from pathlib import Path
+from pydantic import BaseModel
+from pydantic_ai import Agent
+from openai import AsyncOpenAI
+from pydantic_ai.models.openai import OpenAIChatModel
+from pydantic_ai.providers.openai import OpenAIProvider
 
 # Create an SQLite database
 db_engine = create_engine("sqlite:///munder_difflin.db")
@@ -68,6 +74,24 @@ paper_supplies = [
     {"item_name": "250 gsm cardstock",                "category": "specialty",    "unit_price": 0.30},
     {"item_name": "220 gsm poster paper",             "category": "specialty",    "unit_price": 0.35},
 ]
+
+class RequestedItem(BaseModel):
+    item_name: str
+    quantity: int
+
+
+class CustomerRequest(BaseModel):
+    request_date: str
+    delivery_date: str | None = None
+    items: list[RequestedItem]
+
+dotenv.load_dotenv("../config.env")
+
+
+
+print("OPENAI_API_KEY loaded:", bool(os.getenv("OPENAI_API_KEY")))
+print("OPENAI_BASE_URL:", os.getenv("OPENAI_BASE_URL"))
+print("Current working directory:", os.getcwd())
 
 # Given below are some utility functions you can use to implement your multi-agent system
 
@@ -328,6 +352,37 @@ def get_all_inventory(as_of_date: str) -> Dict[str, int]:
 
     # Convert the result into a dictionary {item_name: stock}
     return dict(zip(result["item_name"], result["stock"]))
+
+def get_unit_price(item_name: str) -> float:
+    """
+    Returns the unit price of an inventory item.
+    """
+
+    query = """
+        SELECT unit_price
+        FROM inventory
+        WHERE item_name = :item_name
+    """
+
+    result = pd.read_sql(
+        query,
+        db_engine,
+        params={"item_name": item_name},
+    )
+
+    if result.empty:
+        return 0.0
+
+    return float(result.iloc[0]["unit_price"])
+
+def unit_price_tool(item_name: str) -> float:
+    """
+    Quote Agent Tool
+
+    Returns the unit price for an inventory item.
+    """
+
+    return get_unit_price(item_name)
 
 def get_stock_level(item_name: str, as_of_date: Union[str, datetime]) -> pd.DataFrame:
     """
@@ -597,23 +652,319 @@ def search_quote_history(search_terms: List[str], limit: int = 5) -> List[Dict]:
 
 
 # Tools for inventory agent
+from datetime import datetime
 
+def inventory_lookup_tool(item_name: str, request_date: str) -> dict:
+    """
+    Inventory Agent Tool
+
+    Checks whether an item exists in inventory and returns
+    its stock level.
+    """
+
+    stock_df = get_stock_level(item_name, request_date)
+
+    if stock_df.empty:
+        return {
+            "available": False,
+            "item_name": item_name,
+            "current_stock": 0
+        }
+
+    stock = int(stock_df.iloc[0]["current_stock"])
+
+    return {
+        "available": stock > 0,
+        "item_name": item_name,
+        "current_stock": stock
+    }
+
+
+def inventory_snapshot_tool(request_date: str) -> dict:
+    """
+    Inventory Agent Tool
+
+    Returns all inventory currently available.
+    """
+
+    return get_all_inventory(request_date)
+
+def available_inventory_items(request_date: str) -> list[str]:
+    """
+    Returns a list of inventory item names.
+    """
+
+    inventory = get_all_inventory(request_date)
+
+    return list(inventory.keys())
+
+def normalize_item_name(customer_item: str) -> str:
+    customer_item = customer_item.lower()
+
+    if "cardstock" in customer_item:
+        return "Cardstock"
+
+    if "colored paper" in customer_item:
+        return "Colored paper"
+
+    if "glossy" in customer_item and "a4" in customer_item:
+        return "A4 paper"
+
+    if "glossy paper" in customer_item:
+        return "Glossy paper"
+
+    return customer_item.title()
+
+def match_inventory_item(
+    customer_item: str,
+    inventory_items: list[str]
+) -> str:
+    """
+    Uses the LLM to find the closest inventory item.
+    """
+
+    prompt = f"""
+Customer requested:
+
+{customer_item}
+
+Available inventory:
+
+{inventory_items}
+
+Return ONLY the single best matching inventory item name.
+
+If no reasonable match exists, return NONE.
+"""
+
+    result = model.request_sync(prompt)
+
+    return result.output.strip()
+
+def supplier_eta_tool(request_date: str, quantity: int) -> str:
+    """
+    Inventory Agent Tool
+
+    Estimates supplier delivery date.
+    """
+
+    return get_supplier_delivery_date(request_date, quantity)
 
 # Tools for quoting agent
+def quote_history_tool(search_terms: list) -> list:
+    """
+    Quote Agent Tool
 
+    Searches historical quotes to help generate
+    consistent pricing.
+    """
+    return search_quote_history(search_terms)
+
+
+def cash_balance_tool(request_date: str) -> float:
+    """
+    Quote Agent Tool
+
+    Returns the company's available cash balance.
+    """
+    return get_cash_balance(request_date)
+
+
+def calculate_discount_tool(quantity: int) -> float:
+    """
+    Quote Agent Tool
+
+    Applies simple bulk discounts.
+    """
+
+    if quantity >= 10000:
+        return 0.15
+
+    if quantity >= 5000:
+        return 0.10
+
+    if quantity >= 1000:
+        return 0.05
+
+    return 0.0
 
 # Tools for ordering agent
+def process_sale_tool(
+    item_name: str,
+    quantity: int,
+    total_price: float,
+    request_date: str
+) -> dict:
+    
+    print(
+        f"\nPROCESSING SALE -> "
+        f"{item_name}, "
+        f"Qty={quantity}, "
+        f"Price=${total_price}"
+    )
+    """
+    Sales Agent Tool
 
+    Records a completed sales transaction.
+    """
+
+    transaction_id = create_transaction(
+        item_name=item_name,
+        transaction_type="sales",
+        quantity=quantity,
+        price=total_price,
+        date=request_date,
+    )
+
+    return {
+        "success": True,
+        "transaction_id": transaction_id
+    }
+
+
+def financial_report_tool(request_date: str) -> dict:
+    """
+    Sales Agent Tool
+
+    Returns the current financial report.
+    """
+
+    return generate_financial_report(request_date)
+
+provider = OpenAIProvider(
+    base_url=os.getenv("OPENAI_BASE_URL"),
+    api_key=os.getenv("OPENAI_API_KEY"),
+)
+
+model = OpenAIChatModel(
+    "gpt-4.1-mini",
+    provider=provider,
+)
+orchestrator = Agent(
+    model=model,
+    output_type=CustomerRequest,
+    system_prompt="""
+    You are Beaver's Choice Paper Company's AI request parser.
+
+    Your ONLY responsibility is to convert the customer's request into a CustomerRequest object.
+
+    Rules:
+
+    - Extract EVERY requested item.
+    - Never invent quantities.
+    - Never estimate quantities.
+    - Preserve quantities exactly as written.
+    - Preserve delivery dates exactly.
+    - Return every requested item in the items list.
+    - Do not answer the customer.
+    - Do not explain anything.
+    - Return only structured data matching the CustomerRequest schema.
+
+    """,
+    tools=[
+        inventory_lookup_tool,
+    ]
+)
 
 # Set up your agents and create an orchestration agent that will manage them.
 
 
 # Run your test scenarios by writing them here. Make sure to keep track of them.
 
+
+def call_your_multi_agent_system(request: str):
+    """
+    Entry point for multi-agent system.
+    """
+
+    result = orchestrator.run_sync(request)
+    parsed_request = result.output
+
+    print("\n----- Parsed Request -----")
+    print(parsed_request)
+
+    print("\n----- Inventory Check -----")
+
+    available_items = available_inventory_items(parsed_request.request_date)
+
+    print("\nAvailable Inventory Items:")
+    print(available_items)
+
+    availability_results = []
+    for item in parsed_request.items:
+        normalized_name = normalize_item_name(item.item_name)
+        print(f"\nCustomer Requested: {item.item_name}")
+        print(f"Matched Inventory: {normalized_name}")
+
+        stock = inventory_lookup_tool(normalized_name, parsed_request.request_date)
+        availability_results.append({
+            "item": normalized_name,
+            "requested": item.quantity,
+            "available": stock["current_stock"],
+            "in_stock": stock["current_stock"] >= item.quantity
+        })
+        print(f"Stock Status: {stock}")
+
+    print("\n----- Availability Summary -----")
+    for result in availability_results:
+        print(result)
+
+    all_available = all(item["in_stock"] for item in availability_results)
+    print(f"\nCan fulfill all requests: {all_available}")
+    if all_available:
+        total_price = 0
+
+        for result in availability_results:
+            quantity = result["requested"]
+            unit_price = unit_price_tool(result["item"])
+            subtotal = unit_price * quantity
+            discount = calculate_discount_tool(quantity)
+            final_price = subtotal * (1 - discount)
+            total_price += final_price
+
+            process_sale_tool(
+                item_name=result["item"],
+                quantity=quantity,
+                total_price=final_price,
+                request_date=parsed_request.request_date,
+            )
+
+            print(
+                f"{result['item']}\n "
+                f"Unit Price: ${unit_price:.2f}\n "
+                f"Quantity: {quantity}\n "
+                f"  Subtotal   : ${subtotal:.2f}\n"
+                f"Discount: {discount * 100:.0f}%\n"
+                f"  Final      : ${final_price:.2f}\n"
+            )
+        print(f"Total Quote: ${total_price:.2f}")
+        return f"Order accepted. Total Quote: ${total_price:.2f}"
+    
+    else:
+
+        print("\n----- Unable to Fulfill Order -----")
+
+        for result in availability_results:
+
+            if not result["in_stock"]:
+
+                eta = supplier_eta_tool(
+                    parsed_request.request_date,
+                    result["requested"]
+                )
+
+                print(
+                    f"Item: {result['item']}\n"
+                    f"Requested: {result['requested']}\n"
+                    f"Available: {result['available']}\n"
+                    f"Estimated Supplier Delivery: {eta}\n"
+                )
+        return "Order could not be fulfilled. Supplier ETA has been provided."
+
 def run_test_scenarios():
     
     print("Initializing Database...")
-    init_database()
+    init_database(db_engine)
     try:
         quote_requests_sample = pd.read_csv("quote_requests_sample.csv")
         quote_requests_sample["request_date"] = pd.to_datetime(
@@ -624,7 +975,9 @@ def run_test_scenarios():
     except Exception as e:
         print(f"FATAL: Error loading test data: {e}")
         return
-
+    print("\n===== AVAILABLE INVENTORY =====")
+    print(get_all_inventory("2025-04-01"))
+    print()
     # Get initial state
     initial_date = quote_requests_sample["request_date"].min().strftime("%Y-%m-%d")
     report = generate_financial_report(initial_date)
@@ -660,7 +1013,7 @@ def run_test_scenarios():
         ############
         ############
 
-        # response = call_your_multi_agent_system(request_with_date)
+        response = call_your_multi_agent_system(request_with_date)
 
         # Update state
         report = generate_financial_report(request_date)
