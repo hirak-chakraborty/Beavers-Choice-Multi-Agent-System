@@ -1,3 +1,5 @@
+from urllib import response
+
 import pandas as pd
 import numpy as np
 import os
@@ -64,7 +66,7 @@ paper_supplies = [
     {"item_name": "Presentation folders",             "category": "product",      "unit_price": 0.50},  # per folder
 
     # Large-format items (priced per unit)
-    {"item_name": "Large poster paper (24x36 inches)", "category": "large_format", "unit_price": 1.00},
+    {"item_name": "poster paper", "category": "large_format", "unit_price": 1.00},
     {"item_name": "Rolls of banner paper (36-inch width)", "category": "large_format", "unit_price": 2.50},
 
     # Specialty papers
@@ -1083,7 +1085,29 @@ def call_your_multi_agent_system(request: str):
                 f"  Final      : ${result.final_price:.2f}\n"
             )
         print(f"Total Quote: ${quote_result.total_price:.2f}")
-        return f"Order accepted. Total Quote: ${quote_result.total_price:.2f}"
+        response = []
+
+        response.append("Order received successfully!")
+
+        response.append("Items accepted:")
+
+        for quote_item, inventory_item in zip(
+            quote_result.quote_details,
+            inventory_result.availability_results,
+        ):
+            response.append(
+                f"- {inventory_item.customer_item} "
+                f"({quote_item.quantity}) : "
+                f"${quote_item.final_price:.2f}"
+            )
+        
+        response.append(f"Total Quote: ${quote_result.total_price:.2f}")
+
+        response.append(
+            f"Requested Delivery Date: {parsed_request.delivery_date}"
+        )
+
+        return "\n".join(response)
 
     print("\n----- Unable to Fulfill Order -----")
 
@@ -1096,7 +1120,28 @@ def call_your_multi_agent_system(request: str):
                 f"Available: {result.available}\n"
                 f"Estimated Supplier Delivery: {result.supplier_eta}\n"
             )
-    return "Order could not be fulfilled. Supplier ETA has been provided."
+    response = []
+
+    response.append(
+        "Some requested items are currently unavailable."
+    )
+
+    for item in inventory_result.availability_results:
+
+        if not item.in_stock:
+
+            response.append(
+                f"- {item.customer_item}\n"
+                f"  Requested: {item.requested}\n"
+                f"  Available: {item.available}\n"
+                f"  Expected Replenishment: {item.supplier_eta}\n"
+            )
+
+    response.append(
+        "Please place your order again once the unavailable items are replenished."
+    )
+
+    return "\n".join(response)
 
 def run_test_scenarios():
     

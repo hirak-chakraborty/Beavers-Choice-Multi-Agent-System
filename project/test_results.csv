@@ -1,21 +1,280 @@
 request_id,request_date,cash_balance,inventory_value,response
-1,2025-04-01,45094.7,4905.299999999999,Order accepted. Total Quote: $35.00
-2,2025-04-03,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-3,2025-04-04,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-4,2025-04-05,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-5,2025-04-05,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-6,2025-04-06,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-7,2025-04-07,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-8,2025-04-07,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-9,2025-04-07,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-13,2025-04-08,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-12,2025-04-08,45094.7,4905.299999999999,Order could not be fulfilled. Supplier ETA has been provided.
-10,2025-04-08,45239.7,4760.3,Order accepted. Total Quote: $145.00
-11,2025-04-08,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-14,2025-04-09,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-15,2025-04-12,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-16,2025-04-13,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-17,2025-04-14,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-18,2025-04-14,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-19,2025-04-15,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
-20,2025-04-17,45239.7,4760.3,Order could not be fulfilled. Supplier ETA has been provided.
+1,2025-04-01,45094.7,4905.299999999999,"Order received successfully!
+Items accepted:
+- A4 glossy paper (200) : $10.00
+- heavy cardstock (white) (100) : $15.00
+- colored paper (assorted colors) (100) : $10.00
+Total Quote: $35.00
+Requested Delivery Date: April 15, 2025"
+2,2025-04-03,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- colorful poster paper
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-07
+
+- roll of streamers
+  Requested: 300
+  Available: 0
+  Expected Replenishment: 2025-04-07
+
+- balloons
+  Requested: 200
+  Available: 0
+  Expected Replenishment: 2025-04-07
+
+Please place your order again once the unavailable items are replenished."
+3,2025-04-04,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- A4 paper sheets
+  Requested: 10000
+  Available: 0
+  Expected Replenishment: 2025-04-11
+
+- A3 paper sheets
+  Requested: 5000
+  Available: 0
+  Expected Replenishment: 2025-04-11
+
+- printer paper reams
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-08
+
+Please place your order again once the unavailable items are replenished."
+4,2025-04-05,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- high-quality, recycled cardstock in various colors
+  Requested: 500
+  Available: 495
+  Expected Replenishment: 2025-04-09
+
+- A4 size printer paper
+  Requested: 250
+  Available: 0
+  Expected Replenishment: 2025-04-09
+
+Please place your order again once the unavailable items are replenished."
+5,2025-04-05,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- decorative washi tape
+  Requested: 200
+  Available: 0
+  Expected Replenishment: 2025-04-09
+
+Please place your order again once the unavailable items are replenished."
+6,2025-04-06,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- colorful construction paper
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-10
+
+- white printer paper
+  Requested: 300
+  Available: 0
+  Expected Replenishment: 2025-04-10
+
+Please place your order again once the unavailable items are replenished."
+7,2025-04-07,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- glossy A4 paper sheets
+  Requested: 500
+  Available: 72
+  Expected Replenishment: 2025-04-11
+
+- matte A3 paper sheets
+  Requested: 1000
+  Available: 0
+  Expected Replenishment: 2025-04-11
+
+- poster boards (24"" x 36"")
+  Requested: 300
+  Available: 0
+  Expected Replenishment: 2025-04-11
+
+Please place your order again once the unavailable items are replenished."
+8,2025-04-07,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- A4 glossy paper
+  Requested: 500
+  Available: 72
+  Expected Replenishment: 2025-04-11
+
+- A4 matte paper
+  Requested: 1000
+  Available: 0
+  Expected Replenishment: 2025-04-11
+
+- A5 colored paper
+  Requested: 2000
+  Available: 688
+  Expected Replenishment: 2025-04-14
+
+- A4 recycled paper
+  Requested: 3000
+  Available: 0
+  Expected Replenishment: 2025-04-14
+
+Please place your order again once the unavailable items are replenished."
+9,2025-04-07,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- A4 white printer paper
+  Requested: 200
+  Available: 0
+  Expected Replenishment: 2025-04-11
+
+- 100% recycled kraft paper envelopes
+  Requested: 50
+  Available: 0
+  Expected Replenishment: 2025-04-08
+
+Please place your order again once the unavailable items are replenished."
+13,2025-04-08,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- A4 printing paper
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-12
+
+Please place your order again once the unavailable items are replenished."
+12,2025-04-08,45094.7,4905.299999999999,"Some requested items are currently unavailable.
+- standard printer paper
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-12
+
+- paper napkins
+  Requested: 100
+  Available: 0
+  Expected Replenishment: 2025-04-09
+
+Please place your order again once the unavailable items are replenished."
+10,2025-04-08,45239.7,4760.3,"Order received successfully!
+Items accepted:
+- high-quality glossy paper (500) : $100.00
+- sturdy cardstock (300) : $45.00
+Total Quote: $145.00
+Requested Delivery Date: 2025-04-15"
+11,2025-04-08,45239.7,4760.3,"Some requested items are currently unavailable.
+- A3 glossy paper sheets
+  Requested: 500
+  Available: 87
+  Expected Replenishment: 2025-04-12
+
+- A4 matte paper sheets
+  Requested: 300
+  Available: 0
+  Expected Replenishment: 2025-04-12
+
+Please place your order again once the unavailable items are replenished."
+14,2025-04-09,45239.7,4760.3,"Some requested items are currently unavailable.
+- A4 paper sheets
+  Requested: 5000
+  Available: 0
+  Expected Replenishment: 2025-04-16
+
+- poster paper sheets
+  Requested: 2000
+  Available: 0
+  Expected Replenishment: 2025-04-16
+
+- cardstock sheets
+  Requested: 500
+  Available: 195
+  Expected Replenishment: 2025-04-13
+
+Please place your order again once the unavailable items are replenished."
+15,2025-04-12,45239.7,4760.3,"Some requested items are currently unavailable.
+- A4 white paper
+  Requested: 10000
+  Available: 0
+  Expected Replenishment: 2025-04-19
+
+- A3 colored paper (assorted colors)
+  Requested: 5000
+  Available: 688
+  Expected Replenishment: 2025-04-19
+
+- cardboard for signage
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-16
+
+Please place your order again once the unavailable items are replenished."
+16,2025-04-13,45239.7,4760.3,"Some requested items are currently unavailable.
+- A4 printer paper
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-17
+
+- colorful construction paper
+  Requested: 200
+  Available: 0
+  Expected Replenishment: 2025-04-17
+
+- poster board
+  Requested: 100
+  Available: 0
+  Expected Replenishment: 2025-04-14
+
+Please place your order again once the unavailable items are replenished."
+17,2025-04-14,45239.7,4760.3,"Some requested items are currently unavailable.
+- A4 white printer paper
+  Requested: 1000
+  Available: 0
+  Expected Replenishment: 2025-04-18
+
+- table napkins (white)
+  Requested: 2000
+  Available: 0
+  Expected Replenishment: 2025-04-21
+
+- paper cups (biodegradable)
+  Requested: 1000
+  Available: 0
+  Expected Replenishment: 2025-04-18
+
+- paper plates (biodegradable)
+  Requested: 500
+  Available: 0
+  Expected Replenishment: 2025-04-18
+
+Please place your order again once the unavailable items are replenished."
+18,2025-04-14,45239.7,4760.3,"Some requested items are currently unavailable.
+- high-quality white cardstock
+  Requested: 500
+  Available: 195
+  Expected Replenishment: 2025-04-18
+
+- standard printing paper
+  Requested: 1000
+  Available: 0
+  Expected Replenishment: 2025-04-18
+
+Please place your order again once the unavailable items are replenished."
+19,2025-04-15,45239.7,4760.3,"Some requested items are currently unavailable.
+- A4 glossy paper
+  Requested: 2000
+  Available: 72
+  Expected Replenishment: 2025-04-22
+
+- A3 matte paper
+  Requested: 1500
+  Available: 0
+  Expected Replenishment: 2025-04-22
+
+- cardstock in assorted colors
+  Requested: 1000
+  Available: 195
+  Expected Replenishment: 2025-04-19
+
+Please place your order again once the unavailable items are replenished."
+20,2025-04-17,45239.7,4760.3,"Some requested items are currently unavailable.
+- flyers
+  Requested: 5000
+  Available: 249
+  Expected Replenishment: 2025-04-24
+
+- posters
+  Requested: 2000
+  Available: 0
+  Expected Replenishment: 2025-04-24
+
+- tickets
+  Requested: 10000
+  Available: 526
+  Expected Replenishment: 2025-04-24
+
+Please place your order again once the unavailable items are replenished."
