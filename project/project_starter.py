@@ -1071,78 +1071,105 @@ def call_your_multi_agent_system(request: str):
         print(result.model_dump())
 
     print(f"\nCan fulfill all requests: {inventory_result.all_available}")
-    if inventory_result.all_available:
-        quote_result = quote_agent.generate_quote(inventory_result)
-        sales_agent.process_order(quote_result, parsed_request.request_date)
+    available_items = [
+        item
+        for item in inventory_result.availability_results
+        if item.in_stock
+    ]
+
+    unavailable_items = [
+        item
+        for item in inventory_result.availability_results
+        if not item.in_stock
+    ]
+    response = []
+
+    if available_items:
+
+        partial_inventory_result = InventoryAgentResult(
+            request_date=inventory_result.request_date,
+            available_items=inventory_result.available_items,
+            availability_results=available_items,
+            all_available=len(unavailable_items) == 0,
+        )
+
+        quote_result = quote_agent.generate_quote(partial_inventory_result)
+        sales_agent.process_order(
+            quote_result,
+            parsed_request.request_date,
+        )
+
+        print("\n----- Quote -----")
 
         for result in quote_result.quote_details:
             print(
                 f"{result.item}\n "
                 f"Unit Price: ${result.unit_price:.2f}\n "
                 f"Quantity: {result.quantity}\n "
-                f"  Subtotal   : ${result.subtotal:.2f}\n"
+                f"Subtotal: ${result.subtotal:.2f}\n"
                 f"Discount: {result.discount * 100:.0f}%\n"
-                f"  Final      : ${result.final_price:.2f}\n"
+                f"Final: ${result.final_price:.2f}\n"
             )
+
         print(f"Total Quote: ${quote_result.total_price:.2f}")
-        response = []
 
         response.append("Order received successfully!")
-
+        response.append("")
         response.append("Items accepted:")
 
         for quote_item, inventory_item in zip(
             quote_result.quote_details,
-            inventory_result.availability_results,
+            available_items,
         ):
             response.append(
                 f"- {inventory_item.customer_item} "
                 f"({quote_item.quantity}) : "
                 f"${quote_item.final_price:.2f}"
             )
-        
-        response.append(f"Total Quote: ${quote_result.total_price:.2f}")
+
+        response.append("")
+        response.append(
+            f"Total Quote: ${quote_result.total_price:.2f}"
+        )
 
         response.append(
             f"Requested Delivery Date: {parsed_request.delivery_date}"
-        )
+        )   
 
-        return "\n".join(response)
+    # Add unavailable items to the same customer response
+    if unavailable_items:
 
-    print("\n----- Unable to Fulfill Order -----")
+        print("\n----- Unable to Fulfill Order -----")
 
-    for result in inventory_result.availability_results:
+        if response:
+            response.append("")
+            response.append("The following items are currently unavailable:")
 
-        if not result.in_stock:
+        else:
+            response.append("Some requested items are currently unavailable.")
+
+        for item in unavailable_items:
+
             print(
-                f"Item: {result.item}\n"
-                f"Requested: {result.requested}\n"
-                f"Available: {result.available}\n"
-                f"Estimated Supplier Delivery: {result.supplier_eta}\n"
+                f"Item: {item.item}\n"
+                f"Requested: {item.requested}\n"
+                f"Available: {item.available}\n"
+                f"Estimated Supplier Delivery: {item.supplier_eta}\n"
             )
-    response = []
-
-    response.append(
-        "Some requested items are currently unavailable."
-    )
-
-    for item in inventory_result.availability_results:
-
-        if not item.in_stock:
 
             response.append(
                 f"- {item.customer_item}\n"
                 f"  Requested: {item.requested}\n"
                 f"  Available: {item.available}\n"
-                f"  Expected Replenishment: {item.supplier_eta}\n"
+                f"  Expected Replenishment: {item.supplier_eta}"
             )
 
-    response.append(
-        "Please place your order again once the unavailable items are replenished."
-    )
+        response.append("")
+        response.append(
+            "You may place a new order for these items after they are replenished."
+        )
 
     return "\n".join(response)
-
 def run_test_scenarios():
     
     print("Initializing Database...")
